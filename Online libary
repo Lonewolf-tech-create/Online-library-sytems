@@ -1,0 +1,215 @@
+#include <iostream>
+#include <vector>
+#include <string>
+#include <algorithm>
+#include <cassert>
+
+using namespace std;
+
+ 
+  // Book Class
+    
+class Book {
+private:
+    int id;
+    string title;
+    string author;
+    bool isAvailable;
+
+public:
+    Book(int id, string title, string author)
+        : id(id), title(title), author(author), isAvailable(true) {}
+
+    int getId() const {
+        return id;
+    }
+
+    string getTitle() const {
+        return title;
+    }
+
+    string getAuthor() const {
+        return author;
+    }
+
+    bool available() const {
+        return isAvailable;
+    }
+
+    void borrowBook() {
+        isAvailable = false;
+    }
+
+    void returnBook() {
+        isAvailable = true;
+    }
+};
+
+ 
+   //User Class
+    
+class User {
+private:
+    int userId;
+    string name;
+    vector<int> borrowedBooks;
+
+public:
+    User(int id, string name)
+        : userId(id), name(name) {}
+
+    int getId() const {
+        return userId;
+    }
+
+    string getName() const {
+        return name;
+    }
+
+    void borrowBook(int bookId) {
+        borrowedBooks.push_back(bookId);
+    }
+
+    void returnBook(int bookId) {
+        borrowedBooks.erase(
+            remove(borrowedBooks.begin(), borrowedBooks.end(), bookId),
+            borrowedBooks.end()
+        );
+    }
+
+    bool hasBorrowed(int bookId) const {
+        return find(borrowedBooks.begin(), borrowedBooks.end(), bookId)
+               != borrowedBooks.end();
+    }
+};
+
+ 
+  // Library Class
+ 
+class Library {
+private:
+    vector<Book> books;
+    vector<User> users;
+
+public:
+    void addBook(const Book& book) {
+        books.push_back(book);
+    }
+
+    void removeBook(int bookId) {
+        books.erase(
+            remove_if(books.begin(), books.end(),
+                [bookId](Book& b) { return b.getId() == bookId; }),
+            books.end()
+        );
+    }
+
+    void addUser(const User& user) {
+        users.push_back(user);
+    }
+
+    Book* findBookById(int bookId) {
+        for (auto& book : books) {
+            if (book.getId() == bookId) {
+                return &book;
+            }
+        }
+        return nullptr;
+    }
+
+    vector<Book> searchByTitle(const string& title) {
+        vector<Book> results;
+        for (const auto& book : books) {
+            if (book.getTitle().find(title) != string::npos) {
+                results.push_back(book);
+            }
+        }
+        return results;
+    }
+
+    bool borrowBook(int userId, int bookId) {
+        Book* book = findBookById(bookId);
+        if (!book || !book->available())
+            return false;
+
+        for (auto& user : users) {
+            if (user.getId() == userId) {
+                book->borrowBook();
+                user.borrowBook(bookId);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    bool returnBook(int userId, int bookId) {
+        Book* book = findBookById(bookId);
+        if (!book)
+            return false;
+
+        for (auto& user : users) {
+            if (user.getId() == userId && user.hasBorrowed(bookId)) {
+                book->returnBook();
+                user.returnBook(bookId);
+                return true;
+            }
+        }
+        return false;
+    }
+};
+
+ 
+   //Test Cases
+   
+void runTests() {
+    Library lib;
+
+    lib.addBook(Book(1, "C++ Programming", "Bjarne Stroustrup"));
+    lib.addBook(Book(2, "Object Oriented Design", "Grady Booch"));
+    lib.addUser(User(101, "Emma"));
+
+    // Positive tests
+    assert(lib.borrowBook(101, 1) == true);
+    assert(lib.returnBook(101, 1) == true);
+
+    // Negative tests
+    assert(lib.borrowBook(101, 1) == true);
+    assert(lib.borrowBook(101, 1) == false); // already borrowed
+    assert(lib.returnBook(101, 2) == false); // not borrowed
+
+    auto results = lib.searchByTitle("C++");
+    assert(results.size() == 1);
+
+    cout << "All test cases passed successfully.\n";
+}
+ 
+  // Main Function
+    
+int main() {
+    Library library;
+
+    library.addBook(Book(1, "Clean Code", "John Wick"));
+    library.addBook(Book(2, "Design Patterns", "Erick Hassan"));
+
+    library.addUser(User(1, "John"));
+    library.addUser(User(2, "Emma"));
+
+    cout << "Borrowing book...\n";
+    if (library.borrowBook(1, 1)) {
+        cout << "Book borrowed successfully.\n";
+    } else {
+        cout << "Borrowing failed.\n";
+    }
+
+    cout << "Returning book...\n";
+    if (library.returnBook(1, 1)) {
+        cout << "Book returned successfully.\n";
+    } else {
+        cout << "Return failed.\n";
+    }
+
+    cout << "\nRunning tests...\n";
+    runTests();
+
+    return 0;
+}
